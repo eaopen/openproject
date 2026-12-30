@@ -175,12 +175,11 @@ module Authorization
     def allowed_in_any_project_scoped_entity?(permissions, entity_class, in_project:)
       # entity_class.allowed_to will also check whether the user has the permission via a membership in the project.
       # ^-- still a problem in some cases
-      allowed_scope = entity_class.allowed_to(user, permissions)
-
       if in_project
-        allowed_in_single_project?(permissions, in_project) || allowed_scope.exists?(project: in_project)
+        allowed_in_single_project?(permissions, in_project) ||
+          entity_class.allowed_to(user, permissions).exists?(project: in_project)
       else
-        allowed_in_any_project?(permissions) || allowed_scope.exists?
+        allowed_in_any_project?(permissions) || entity_class.allowed_to(user, permissions).exists?
       end
     end
 
@@ -197,7 +196,12 @@ module Authorization
     end
 
     def permissions_by_enabled_project_modules(project, permissions)
-      # Only membership matters. Iterate the usually single requested name once.
+      # Avoid building an intersection for the common single-action check.
+      if permissions.one?
+        name = permissions.first.name
+        return project.allowed_permissions.include?(name) ? [name.to_sym] : []
+      end
+
       permissions.map(&:name)
         .intersection(project.allowed_permissions)
         .map { |perm| perm.name.to_sym }
