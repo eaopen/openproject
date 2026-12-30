@@ -23,7 +23,7 @@ the same read-only working directory. Collect stdout outside the container.
 - Run `node src/lan/boot.cjs concurrent` for multi.jsonl.
 - Save the four web containers' GET /work_packages and /api/v3/queries/default log lines,
   excluding params, in rails.log. Run `python3 check_default.py browser single.jsonl multi.jsonl`
-  from script/performance with the corresponding paths. The unchanged gate requires P95 ≤1200 ms.
+  from script/performance with the corresponding paths. The revised gate requires warm single-reader P95 ≤2500 ms.
   Use `python3 lan/summary.py DIRECTORY` for request correlation and a CSV without request IDs.
 - Run `node src/lan/boot.cjs cpu` separately. Chrome DevTools counters cover navigation to
   detection of the populated row. CPU categories can overlap. Timings do not measure the

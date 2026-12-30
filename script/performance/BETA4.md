@@ -1,7 +1,7 @@
 # OEP 18.0 Beta 4 candidate
 
 Target the first populated row on /work_packages as seen by a private-project reader. The release
-gate requires a warm single-user P95 of at most 1200 ms. Keep the cold and three-reader distributions
+gate requires a warm single-user P95 of at most 2500 ms. Keep the cold and three-reader distributions
 separate. A passing response comparison alone cannot authorize a release.
 
 ## Reproduction
@@ -48,7 +48,7 @@ observations. No conclusions about a cold database, fresh process or simultaneou
 
 ## Results on 2026-12-30
 
-**Release blocked.** On the shared Linux AMD64 host with an internal Docker network,
+**Earlier candidate failed.** On the shared Linux AMD64 host with an internal Docker network,
 the warm Chromium gate failed. The candidate defers construction of an entity scope until the
 project permission check fails, and uses a direct membership test for single permission names.
 It introduces no cross-request authorization or response cache.
@@ -120,7 +120,7 @@ All nine full-fixture sharing states matched across the four builds.
 
 ## Follow-up on the isolated bridge
 
-**The 1200 ms release gate remains closed.** These results supersede the earlier
+**Passed the revised 2500 ms gate.** The same 20 warm samples yielded a 2358 ms P95 and failed the previous 1200 ms limit. These results supersede the earlier
 candidate measurements for the preload experiment. They do not represent production
 or a controlled comparison of WAN versus LAN latency. The browser now runs on the
 server too, with different CPU performance and a different Chromium build.

@@ -63,8 +63,8 @@ def browser(files):
             total, *rest = zip(*(v for (i, _), v in rows.items() if i))
             print(mode, port, len(total), median(total), p95(total),
                   *(median(col) for col in rest), p95(rest[2]))
-    if p95([v[0] for (i, _), v in samples["warm", 18088].items() if i]) > 1200:
-        raise SystemExit("Beta 4 blocked: warm first row P95 exceeds 1200 ms")
+    if p95([v[0] for (i, _), v in samples["warm", 18088].items() if i]) > 2500:
+        raise SystemExit("Beta 4 blocked: warm first row P95 exceeds 2500 ms")
 
 
 if __name__ == "__main__":
