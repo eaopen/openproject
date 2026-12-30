@@ -48,8 +48,9 @@ async function run(browser, port) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM});
   try {
     const stock = await run(browser,18086);
+    const previous = await run(browser,18087);
     const candidate = await run(browser,18085);
-    console.log({stock,candidate});
-    for(const page in stock) assert.ok(candidate[page] <= stock[page]*1.25, page);
+    console.log({stock,previous,candidate});
+    for(const page in stock) assert.ok(candidate[page] <= Math.min(stock[page],previous[page])*1.25, page);
   } finally { await browser.close(); }
 })().catch(e => {console.error(e);process.exitCode=1;});

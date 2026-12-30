@@ -29,9 +29,9 @@ if [[ "${LARGE:-0}" = 1 ]]; then
 fi
 measure stock "$base"
 mounts=()
-for path in app/components/activities/item_component.rb app/components/activities/item_subtitle_component.rb app/models/activities/fetcher.rb lib/api/v3/activities/activity_eager_loading_wrapper.rb lib_static/plugins/acts_as_journalized/lib/journal_formatter/base.rb; do
+while read -r path; do
   mounts+=(-v "$PWD/$path:/app/$path:ro")
-done
+done < <(awk '/^COPY / {print $3}' docker/oep/Dockerfile)
 measure candidate "$base" "${mounts[@]}"
 if [[ -n "${EXTRA_IMAGE:-}" ]]; then measure extra "$EXTRA_IMAGE"; fi
 python3 script/performance/check.py "$out"
