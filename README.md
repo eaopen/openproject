@@ -1,3 +1,18 @@
+# OpenEA Performance
+
+Independent performance fork of [OpenProject](https://github.com/opf/openproject), maintained by OpenEA.
+No affiliation with or endorsement by OpenProject GmbH.
+
+**Experimental source branch · 18.0 series · based on [v18.0.3](https://github.com/opf/openproject/tree/v18.0.3)**
+
+Modified by OpenEA on 2026-12-30 under [GPL version 3](LICENSE). See [copyright notices](COPYRIGHT).
+This branch preloads storable journals and reuses rendered activity details within a single component.
+The [benchmark and regression checks](script/performance/README.md) cover activity rendering and work package collections.
+The upstream badges, images, release links and installation instructions below describe the original project.
+There is no OpenEA release image yet.
+
+---
+
 # OpenProject
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/opf/openproject)
 ![GitHub commit activity](https://img.shields.io/github/commit-activity/m/opf/openproject)
