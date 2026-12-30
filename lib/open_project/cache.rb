@@ -51,6 +51,15 @@ module OpenProject
         end
       end
 
+      def read_batch(names)
+        keys = names.map { |name| CacheKey.key(name) }
+        entries = Rails.cache.read_multi(*keys)
+        keys.map { |key| entries[key] }
+      rescue StandardError => e
+        Rails.logger.warn("Batch cache read failed (#{e.class}), falling back to individual fetches")
+        Array.new(names.length)
+      end
+
       def read(name, **)
         Rails.cache.read(CacheKey.key(name), **)
       end

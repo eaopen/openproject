@@ -40,7 +40,9 @@ module API
         def to_json(*)
           return super if no_caching?
 
-          cached_json_rep = OpenProject::Cache.fetch(json_cache_key) do
+          prefetched = @prefetched_json
+          @prefetched_json = nil
+          cached_json_rep = prefetched || OpenProject::Cache.fetch(json_cache_key) do
             with_caching_state :cacheable do
               super
             end
@@ -59,7 +61,8 @@ module API
 
           uncached_hash_rep = ::JSON.parse(uncached_json_rep)
 
-          ::JSON.dump(uncached_hash_rep.deep_merge(cached_hash_rep))
+          result = uncached_hash_rep.deep_merge!(cached_hash_rep)
+          ::JSON.dump(result)
         end
 
         # When this representer is a nested value inside another

@@ -56,6 +56,31 @@ module API
           super(model, current_user:, embed_links:)
         end
 
+        attr_writer :collection_permissions, :prefetched_json
+
+        def self.prepare_collection(items)
+          return if items.size < 2
+
+          permissions = {}
+          items.each { |item| item.collection_permissions = permissions }
+          return if cached_representer_configuration[:disabled]
+
+          items.each_slice(100) do |batch|
+            fragments = OpenProject::Cache.read_batch(batch.map(&:json_cache_key))
+            batch.zip(fragments) { |item, fragment| item.prefetched_json = fragment }
+          end
+        end
+
+        def project_permission?(permission)
+          project = represented.project
+          return current_user.allowed_in_project?(permission, project) unless @collection_permissions && project&.persisted?
+
+          key = [current_user.id, project.id, permission]
+          @collection_permissions.fetch(key) do
+            @collection_permissions[key] = current_user.allowed_in_project?(permission, project)
+          end
+        end
+
         def self_v3_path(*)
           api_v3_paths.work_package(represented.id, timestamps:)
         end
@@ -90,7 +115,7 @@ module API
         end
 
         link :delete,
-             cache_if: -> { current_user.allowed_in_project?(:delete_work_packages, represented.project) } do
+             cache_if: -> { project_permission?(:delete_work_packages) } do
           {
             href: api_v3_paths.work_package(represented.id),
             method: :delete
@@ -98,7 +123,7 @@ module API
         end
 
         link :move,
-             cache_if: -> { current_user.allowed_in_project?(:move_work_packages, represented.project) } do
+             cache_if: -> { project_permission?(:move_work_packages) } do
           next if represented.new_record?
 
           {
@@ -201,7 +226,7 @@ module API
         end
 
         link :availableWatchers,
-             cache_if: -> { current_user.allowed_in_project?(:add_work_package_watchers, represented.project) } do
+             cache_if: -> { project_permission?(:add_work_package_watchers) } do
           {
             href: api_v3_paths.available_watchers(represented.id)
           }
@@ -214,7 +239,7 @@ module API
         end
 
         link :revisions,
-             cache_if: -> { current_user.allowed_in_project?(:view_changesets, represented.project) } do
+             cache_if: -> { project_permission?(:view_changesets) } do
           {
             href: api_v3_paths.work_package_revisions(represented.id)
           }
@@ -242,14 +267,14 @@ module API
         end
 
         link :watchers,
-             cache_if: -> { current_user.allowed_in_project?(:view_work_package_watchers, represented.project) } do
+             cache_if: -> { project_permission?(:view_work_package_watchers) } do
           {
             href: api_v3_paths.work_package_watchers(represented.id)
           }
         end
 
         link :addWatcher,
-             cache_if: -> { current_user.allowed_in_project?(:add_work_package_watchers, represented.project) } do
+             cache_if: -> { project_permission?(:add_work_package_watchers) } do
           {
             href: api_v3_paths.work_package_watchers(represented.id),
             method: :post,
@@ -259,7 +284,7 @@ module API
         end
 
         link :removeWatcher,
-             cache_if: -> { current_user.allowed_in_project?(:delete_work_package_watchers, represented.project) } do
+             cache_if: -> { project_permission?(:delete_work_package_watchers) } do
           {
             href: api_v3_paths.watcher("{user_id}", represented.id),
             method: :delete,
@@ -288,7 +313,7 @@ module API
         end
 
         link :changeParent,
-             cache_if: -> { current_user.allowed_in_project?(:manage_subtasks, represented.project) } do
+             cache_if: -> { project_permission?(:manage_subtasks) } do
           {
             href: api_v3_paths.work_package(represented.id),
             method: :patch,
@@ -784,7 +809,7 @@ module API
         def view_project_phase_allowed?
           return @view_project_phase_allowed if defined?(@view_project_phase_allowed)
 
-          @view_project_phase_allowed = current_user.allowed_in_project?(:view_project_phases, represented.project)
+          @view_project_phase_allowed = project_permission?(:view_project_phases)
         end
 
         def export_work_packages_allowed?
@@ -796,7 +821,7 @@ module API
         def add_work_packages_allowed?
           return @add_work_packages_allowed if defined?(@add_work_packages_allowed)
 
-          @add_work_packages_allowed = current_user.allowed_in_project?(:add_work_packages, represented.project)
+          @add_work_packages_allowed = project_permission?(:add_work_packages)
         end
 
         def configure_form_allowed?

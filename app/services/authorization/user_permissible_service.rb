@@ -85,14 +85,34 @@ module Authorization
       end
     end
 
+    def preload_unshared_work_packages(items)
+      return if user.admin? || !user.persisted? || items.size < 2
+
+      # Only negative entity grants can be inferred from absence of a membership.
+      # Project checks still run, and shared items use the regular role query.
+      items = items.map { |item| item.is_a?(SimpleDelegator) ? item.__getobj__ : item }
+      return unless items.all? { |item| item.instance_of?(WorkPackage) && item.persisted? }
+
+      ids = items.map(&:id)
+      shared = Member.where(user_id: user.id, entity_type: "WorkPackage", entity_id: ids).pluck(:entity_id).to_set
+      items.each do |item|
+        next if shared.include?(item.id)
+
+        permission_cache[item] = [] unless permission_cache.key?(item)
+      end
+    end
+
     private
 
-    def cached_permissions(context)
+    def permission_cache
       @cached_permissions ||= Hash.new do |hash, context_key|
         hash[context_key] = user.all_permissions_for(context_key)
       end
+    end
 
-      @cached_permissions[context]
+    def cached_permissions(context)
+      context = context.__getobj__ if context.is_a?(SimpleDelegator) && context.__getobj__.instance_of?(WorkPackage)
+      permission_cache[context]
     end
 
     def cached_in_any_project?(permissions)
