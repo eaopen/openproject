@@ -63,6 +63,10 @@ class Activities::ItemComponent < ViewComponent::Base
   end
 
   def rendered_details
+    @rendered_details ||= build_rendered_details
+  end
+
+  def build_rendered_details
     if data[:details]
       render_event_details
     else
