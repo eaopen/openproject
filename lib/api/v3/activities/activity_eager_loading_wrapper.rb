@@ -132,20 +132,23 @@ module API
           end
 
           def predecessor_journals(journals)
-            current = journals.map { |j| [j.journable_type, j.journable_id, j.version] }
+            current = journals.map { |j| [j.journable_type, j.journable_id, j.version] }.uniq
 
             Journal
               .from(
                 <<~SQL.squish
-                  (SELECT DISTINCT ON (predecessors.journable_type, predecessors.journable_id, current.version)
+                  (SELECT
                     predecessors.*
                   FROM
                     #{Journal.arel_table.grouping(Arel::Nodes::ValuesList.new(current)).as('current(journable_type, journable_id, version)').to_sql}
-                  JOIN journals predecessors
-                    ON current.journable_type = predecessors.journable_type
-                    AND current.journable_id = predecessors.journable_id
-                    AND current.version > predecessors.version
-                  ORDER BY predecessors.journable_type, predecessors.journable_id, current.version, predecessors.version DESC
+                  CROSS JOIN LATERAL (
+                    SELECT * FROM journals
+                    WHERE current.journable_type = journals.journable_type
+                    AND current.journable_id = journals.journable_id
+                    AND current.version > journals.version
+                    ORDER BY journals.version DESC
+                    LIMIT 1
+                  ) predecessors
                   ) AS journals
                 SQL
               )
