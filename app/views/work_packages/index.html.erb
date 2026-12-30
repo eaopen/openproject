@@ -34,6 +34,33 @@ See COPYRIGHT and LICENSE files for more details.
 <% end %>
 
 <% content_for :header_tags do %>
+  <% if project.nil? && User.current.logged? && request.path == work_packages_path && request.query_string.empty? %>
+    <%= nonced_javascript_tag data: { default_query: "#{request.script_name}/api/v3/queries/default" } do %>
+      (() => {
+        if (location.hash || document.documentElement.hasAttribute("data-turbo-preview")) return;
+
+        let size;
+        try {
+          size = localStorage.getItem("pagination.perPage") || "20";
+        } catch {
+          return;
+        }
+        if (!/^[1-9][0-9]{0,2}$/.test(size)) return;
+
+        const url = new URL(document.currentScript.dataset.defaultQuery, location.origin);
+        if (url.origin !== location.origin) return;
+        url.searchParams.set("pageSize", size);
+
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "fetch";
+        // Match the credentials mode of the work package API client to reuse the response.
+        link.crossOrigin = "use-credentials";
+        link.href = url.href;
+        document.head.appendChild(link);
+      })();
+    <% end %>
+  <% end %>
   <%= auto_discovery_link_tag(:atom, { query_id: query, format: "atom", page: nil, key: User.current.rss_key }, title: t(:label_work_package_plural)) %>
   <%= auto_discovery_link_tag(:atom, { controller: "/journals", action: "index", query_id: query, format: "atom", page: nil, key: User.current.rss_key }, title: t(:label_changes_details)) %>
 <% end %>

@@ -117,3 +117,84 @@ connection reuse and forwarding differ. A co-located Chromium comparison using t
 would better isolate transport. Even direct requests leave little headroom for configuration and
 painting. Profile query loading and request contention before introducing additional caches.
 All nine full-fixture sharing states matched across the four builds.
+
+## Follow-up on the isolated bridge
+
+**The 1200 ms release gate remains closed.** These results supersede the earlier
+candidate measurements for the preload experiment. They do not represent production
+or a controlled comparison of WAN versus LAN latency. The browser now runs on the
+server too, with different CPU performance and a different Chromium build.
+
+See [reproduction and diagnostic setup](lan/README.md). All four builds used two
+Puma workers with 4–16 threads each, DB pool size 17 per process, PostgreSQL 18.7
+and private Memcached instances. The application, database and browser used separate
+logical CPU sets. Testing used full navigation to the global work package list.
+
+The candidate starts an authenticated same-origin fetch preload while parsing the
+HTML head, overlapping the default query with frontend initialization. It still waits
+for Rails to return the head. HTML generation and the query do not run concurrently
+inside Rails. The template is limited to logged-in global list visits without query
+parameters. It uses the stored page size and leaves API authorization unchanged.
+
+An anonymous-mode preload produced a second request due to a credentials-mode mismatch.
+Use-credentials produced one request per visit. Chromium verified both 20 and 50 as page
+sizes and ordinary XHR for a parameterized URL. Synthetic script tests cover subpath URL
+construction, storage errors, fragments, Turbo preview and cross-origin rejection.
+Other browsers, live subpath deployments and Turbo transitions remain unverified.
+
+| LAN Chromium in ms | Stock 18.0.3 | Beta 2 | Beta 3 | Candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Warm first row median | 2832 | 2588.5 | 2661.5 | 2004 |
+| Warm first row P95 | 3318 | 3170 | 2924 | 2358 |
+| HTML complete | 392 | 410.5 | 397 | 394.5 |
+| HTML end to query start | 900.5 | 868 | 876.5 | 56 |
+| Default API duration | 1043 | 833 | 844.5 | 888 |
+| Query end to row | 527.5 | 510 | 550 | 658 |
+| Long tasks before row | 912 | 927.5 | 938.5 | 945 |
+| Cold first row median | 3340 | 2949 | 2835 | 2392 |
+| Cold first row max (n=5) | 3386 | 3207 | 3075 | 2534 |
+
+The post-query interval now includes unfinished startup work. The gain is attributable
+to overlap in the measured timeline. The API by itself did not become faster than Beta 3.
+
+### Puma diagnostic, excluded from the release gate
+
+A separate instrumented run used a fixed 20-item credentialed preload with the same
+candidate backend. Compare 4 waves of three readers per worker configuration. The
+following medians are exploratory. The Ruby hook and the application middleware
+are absent from the four-way timing run and the image.
+
+| Three-reader diagnostic | 2 workers | 4 workers |
+| --- | ---: | ---: |
+| First row ms | 2508 | 2632 |
+| Default query Rack wall ms | 1386 | 1438 |
+| Request thread CPU ms | 537 | 639 |
+| GVL READY to RESUMED ms | 478 | 292 |
+| Puma queue ms | 0.26 | 0.28 |
+| Checkout ms | 0.02 | 0.07 |
+| Largest sampled busy pool count per worker | 3 | 2 |
+| Largest sampled waiter count | 0 | 0 |
+
+Workers reduced time waiting to resume Ruby execution but did not improve the
+measured first row. Connection checkout and worker queue delays were small.
+Keep default concurrency and pool settings. No environment or production changes.
+
+### Three-reader LAN and browser CPU results
+
+| LAN ms | Stock 18.0.3 | Beta 2 | Beta 3 | Candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Three readers first row median | 3661 | 3253 | 3261 | 2886 |
+| Three readers first row P95 | 4328 | 3716 | 3819 | 3156 |
+| Three readers API median | 1560 | 1141 | 1178 | 1671 |
+| Three readers API Rails median | 1540 | 1127 | 1159 | 1646 |
+| Three readers API P95 | 1953 | 1685 | 1735 | 1787 |
+
+Across 204 navigations including warm-ups the resource traces contained 204 distinct default
+query IDs with 20 results each. All 184 timed samples matched their Rails logs. Earlier dispatch
+reduced first-row latency but increased median concurrent API time compared with Beta 3.
+In a separate DevTools counter run with five measured navigations per build the Beta 3 and
+candidate script medians were 401 and 412 ms, layout 278 and 266 ms, style recalculation 221
+and 194 ms, and total renderer task time 1317 and 1247 ms. These overlap with API execution.
+Collect a browser flame chart of initialization and layout before making further concurrency
+changes. Test deferring unrelated startup requests and rendering only the visible initial rows
+without changing permission checks or the API payload. No upstream CI or production rollout.

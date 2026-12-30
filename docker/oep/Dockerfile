@@ -18,3 +18,4 @@ COPY --chown=app:app lib/api/v3/work_packages/work_package_representer.rb /app/l
 COPY --chown=app:app app/models/users/permission_checks.rb /app/app/models/users/permission_checks.rb
 COPY --chown=app:app app/services/authorization/user_permissible_service.rb /app/app/services/authorization/user_permissible_service.rb
 COPY --chown=app:app lib/open_project/cache.rb /app/lib/open_project/cache.rb
+COPY --chown=app:app app/views/work_packages/index.html.erb /app/app/views/work_packages/index.html.erb
