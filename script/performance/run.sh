@@ -24,9 +24,12 @@ measure() {
   "${app[@]}" "$@" "$image" -ec 'cat >/tmp/bench.rb; bundle exec rails runner /tmp/bench.rb' \
     <script/performance/bench.rb | tee "$out/$label.log"
 }
+if [[ "${LARGE:-0}" = 1 ]]; then
+  docker exec -i "$db" psql -U postgres -d bench -v ON_ERROR_STOP=1 <script/performance/large.sql
+fi
 measure stock "$base"
 mounts=()
-for path in app/models/activities/fetcher.rb app/components/activities/item_component.rb; do
+for path in app/components/activities/item_component.rb app/components/activities/item_subtitle_component.rb app/models/activities/fetcher.rb lib/api/v3/activities/activity_eager_loading_wrapper.rb lib_static/plugins/acts_as_journalized/lib/journal_formatter/base.rb; do
   mounts+=(-v "$PWD/$path:/app/$path:ro")
 done
 measure candidate "$base" "${mounts[@]}"

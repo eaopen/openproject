@@ -1,15 +1,18 @@
-# OpenEA Performance
+# OpenEA Project (OEP) 18.0
 
 Independent performance fork of [OpenProject](https://github.com/opf/openproject), maintained by OpenEA.
 No affiliation with or endorsement by OpenProject GmbH.
 
-**Experimental source branch · 18.0 series · based on [v18.0.3](https://github.com/opf/openproject/tree/v18.0.3)**
+**[18.0.0-beta.1](https://github.com/eaopen/openproject/releases/tag/v18.0.0-beta.1) · Linux AMD64 · for evaluation**
+
+Only the first two version numbers follow upstream. The third number is the OEP revision.
+This build uses [OpenProject 18.0.3](https://github.com/opf/openproject/tree/9d1ffe483b2ed987d8b24d869cf4a0691314d3e8).
+The application retains upstream version metadata for compatibility.
 
 Modified by OpenEA on 2026-12-30 under [GPL version 3](LICENSE). See [copyright notices](COPYRIGHT).
-This branch preloads storable journals and reuses rendered activity details within a single component.
-The [benchmark and regression checks](script/performance/README.md) cover activity rendering and work package collections.
+This version optimizes activity history lookups, preloading and repeated rendering.
+See [build instructions](docker/oep/README.md) and [benchmark results and limitations](script/performance/README.md).
 The upstream badges, images, release links and installation instructions below describe the original project.
-There is no OpenEA release image yet.
 
 ---
 

@@ -32,3 +32,30 @@ OpenProject 18.0.3, Ruby 4.0.10, PostgreSQL 18.7, 107 work packages and 164 acti
 
 List measurements are controls. No list code changed. Timing varies on a shared host.
 Before release, run upstream specs, verify ordinary and restricted users and check the latest upstream fixes.
+
+## OpenEA Project 18.0.0-beta.1
+
+Use `LARGE=1 bash script/performance/run.sh` for the large fixture. The candidate now mounts the five modified Ruby files.
+The initial fixture expects the two default demo projects with IDs 1 and 2. Only use disposable databases.
+The SQL fixture adds 12,000 work packages with five journal versions each. It models read load, not a valid import for editing.
+
+For browser checks, keep a separate isolated copy of the seeded bench database, apply large.sql once with psql ON_ERROR_STOP,
+then run reader.rb via Rails runner against it with a random BENCH_PASSWORD. Serve the original and candidate images
+on loopback ports 18086 and 18085 respectively with separate secrets, HTTP, static assets and matching host settings.
+Use the same BENCH_PASSWORD with Node, Playwright 1.66.1 and Chromium.
+Run `node script/performance/browser.cjs` with CHROMIUM optionally pointing to a local executable.
+The test verifies member access, private project denial, anonymous denial and visible content.
+It checks navigation to first visible activity detail or work package row plus two animation frames.
+One warm-up and three samples per page are used. A median above 125% of stock fails.
+
+| Workload on synthetic data | Stock ms | OEP ms | SQL stock / OEP |
+| --- | ---: | ---: | ---: |
+| Rails admin activity, 691 events | 3001 | 1675 | 531 / 62 |
+| Rails admin 20 work packages | 593 | 669 | 49 / 49 |
+| Rails admin 100 work packages | 886 | 1078 | 52 / 52 |
+| Chromium reader activity | 3412 | 2096 | n/a |
+| Chromium reader work packages | 4782 | 2358 | n/a |
+
+Measured on 2026-12-30 with 12,107 work packages and 60,198 journals. The reader belongs to just one private project.
+Browser and Rails sampling overlapped on a shared host. The list controls were slower in Rails and variable in Chromium.
+No list speedup is claimed. These samples do not cover all roles, languages, concurrent writes or upgrade paths.
