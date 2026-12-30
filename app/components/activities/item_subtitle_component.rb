@@ -41,6 +41,12 @@ class Activities::ItemSubtitleComponent < ViewComponent::Base
   def user_html
     return unless @user
 
+    return build_user_html unless RequestStore.active? && @user.persisted?
+
+    RequestStore.fetch([:activity_author, User.current.id, I18n.locale, @user.id]) { build_user_html }
+  end
+
+  def build_user_html
     parts = [
       helpers.avatar(@user, size: "mini"),
       helpers.content_tag("span", helpers.link_to_user(@user), class: %w[spot-caption spot-caption_bold])

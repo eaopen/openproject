@@ -95,7 +95,10 @@ module JournalFormatter
     end
 
     def label(key)
-      @journal.journable.class.human_attribute_name(key)
+      klass = @journal.journable.class
+      return klass.human_attribute_name(key) unless RequestStore.active?
+
+      RequestStore.fetch([:journal_attribute_label, klass, I18n.locale, key]) { klass.human_attribute_name(key) }
     end
 
     def render_ternary_detail_text(label, value, old_value, options)
