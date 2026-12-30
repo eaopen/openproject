@@ -5,7 +5,7 @@ permissions:
   packages: write
 jobs:
   image:
-    if: github.repository == 'eaopen/openproject' && github.ref == 'refs/tags/v18.0.0-beta.1'
+    if: github.repository == 'eaopen/openproject' && github.ref == 'refs/tags/v18.0.0-beta.2'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -15,10 +15,10 @@ jobs:
       - name: Build and verify overlay
         run: |
           set -euo pipefail
-          image=ghcr.io/eaopen/openproject:18.0.0-beta.1
+          image=ghcr.io/eaopen/openproject:18.0.0-beta.2
           docker build --platform linux/amd64 -f docker/oep/Dockerfile --build-arg REVISION="$GITHUB_SHA" -t "$image" .
           paths=$(awk '/^COPY / {print $3}' docker/oep/Dockerfile)
-          test "$(echo "$paths" | wc -l)" = 5
+          test "$(echo "$paths" | wc -l)" = 11
           sha256sum $paths | docker run --rm -i --network none --entrypoint sha256sum "$image" -c -
           docker run --rm --network none --entrypoint bundle "$image" check
       - name: Push versioned image
@@ -26,4 +26,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push ghcr.io/eaopen/openproject:18.0.0-beta.1
+          docker push ghcr.io/eaopen/openproject:18.0.0-beta.2

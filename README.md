@@ -3,14 +3,14 @@
 Independent performance fork of [OpenProject](https://github.com/opf/openproject), maintained by OpenEA.
 No affiliation with or endorsement by OpenProject GmbH.
 
-**[18.0.0-beta.1](https://github.com/eaopen/openproject/releases/tag/v18.0.0-beta.1) · Linux AMD64 · for evaluation**
+**[18.0.0-beta.2](https://github.com/eaopen/openproject/releases/tag/v18.0.0-beta.2) · Linux AMD64 · for evaluation**
 
 Only the first two version numbers follow upstream. The third number is the OEP revision.
 This build uses [OpenProject 18.0.3](https://github.com/opf/openproject/tree/9d1ffe483b2ed987d8b24d869cf4a0691314d3e8).
 The application retains upstream version metadata for compatibility.
 
 Modified by OpenEA on 2026-12-30 under [GPL version 3](LICENSE). See [copyright notices](COPYRIGHT).
-This version optimizes activity history lookups, preloading and repeated rendering.
+This beta adds batched work package cache reads, collection-local project permission reuse and fewer entity permission queries.
 See [build instructions](docker/oep/README.md) and [benchmark results and limitations](script/performance/README.md).
 The upstream badges, images, release links and installation instructions below describe the original project.
 
