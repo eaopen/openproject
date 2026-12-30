@@ -4,7 +4,7 @@ ARG REVISION
 LABEL org.opencontainers.image.title="OpenEA Project" \
       org.opencontainers.image.source="https://github.com/eaopen/openproject" \
       org.opencontainers.image.revision="${REVISION}" \
-      org.opencontainers.image.version="18.0.0-beta.2" \
+      org.opencontainers.image.version="18.0.0-beta.3" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.description="Independent performance fork based on OpenProject 18.0.3 (9d1ffe483b2ed987d8b24d869cf4a0691314d3e8)"
 COPY --chown=app:app app/components/activities/item_component.rb /app/app/components/activities/item_component.rb

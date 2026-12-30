@@ -15,7 +15,9 @@ def read(filename):
             rows[user, size] = json.loads(values)
     if set(rows) != {(u, n) for u in ("admin", "benchreader") for n in ("20", "100")}:
         raise ValueError("Missing list samples")
-    if len(shares) != 3 or shares[0] != shares[2] or shares[0] == shares[1]:
+    if (len(shares) != 9 or len(set(shares)) != 4
+            or not shares[0] == shares[4] == shares[5] == shares[8]
+            or not shares[1] == shares[3] == shares[6]):
         raise ValueError("Invalid share/revoke sequence")
     return rows, shares
 

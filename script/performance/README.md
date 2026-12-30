@@ -114,3 +114,81 @@ A real distributed cache outage and simultaneous membership changes remain untes
 The final candidate preserves the upstream as_json normalization step. The candidate was retested
 against the same unchanged controls after this fix. The share probe uses fresh user instances per
 request and checks direct sharing and revocation, not group membership propagation.
+
+## OpenEA Project 18.0.0-beta.3
+
+Use the large isolated fixture and reader described above, with stock 18.0.3 on 18086,
+Beta 2 on 18087 and Beta 3 on 18085. Keep workers stopped. Run run_lists.sh for the
+15-sample runner benchmark and the nine sharing states. The latter checks viewer → editor →
+viewer → revoked, joining a group with an existing share, then losing that share while keeping
+a separate direct share. It checks ordered elements, update and delete links, and compares
+serialized elements across builds. Changes roll back. Concurrent revocation is outside this test.
+
+Run browser.cjs for the existing two-page smoke test. Use the same Chromium and password
+settings for the rotating-order trace below. Keep server logs local and discard params.
+
+```sh
+node script/performance/trace.cjs 18086 18087 18085 > trace.jsonl
+# Collect the three web containers' Rails logs for this run
+for web in "$STOCK" "$PREVIOUS" "$CANDIDATE"; do
+  docker logs "$web" 2>&1 | grep -E 'path=/(work_packages |api/v3/queries/default )' | sed 's/ params=.*//'
+done > rails.log
+python3 script/performance/compare_trace.py trace.jsonl rails.log
+```
+
+After one warm-up, each navigation waits for the prior page to settle before starting.
+Resource Timing and Rails logs are joined by request ID. The first-row proxy is the next
+animation frame after a visible populated row. HTML, gap to query start (including configuration),
+default query and remaining time to the row sum to the total per sample. Medians need not add.
+The post-query interval includes JavaScript, DOM work and frame scheduling. HTML minus Rails
+and query TTFB minus Rails include network, SSH forwarding, queueing and uninstrumented server
+time. Parallel API times overlap. Long-task time only covers completed tasks of at least 50 ms.
+Missing samples or a first-row median over 125% of either control fail the trace.
+
+| Warm Rails median ms (SQL) | Stock | Beta 2 | Beta 3 |
+| --- | ---: | ---: | ---: |
+| Admin 20 | 484 (41) | 495 (41) | 496 (41) |
+| Admin 100 | 902 (41) | 776 (41) | 809 (41) |
+| Reader 20 | 671 (69) | 477 (50) | 480 (50) |
+| Reader 100 | 1970 (149) | 851 (50) | 883 (50) |
+
+On 12,107 synthetic work packages, reader 100 allocations fell from 495,434 in Beta 2 to
+490,997 in Beta 3. Time rose 3.8%. This change removes repeated module filtering within
+a single authorization decision. It adds no user or role cache. There is no demonstrated
+incremental Rails latency win over Beta 2. All four ordered payload hashes and the nine
+sharing states matched across all three images.
+
+| Chromium median ms (9 measured navigations per build) | Stock | Beta 2 | Beta 3 |
+| --- | ---: | ---: | ---: |
+| First row | 1772 | 1698 | 1804 |
+| HTML / Rails inside HTML | 473 / 370 | 495 / 374 | 543 / 441 |
+| Gap before query / configuration | 194 / 98 | 225 / 128 | 243 / 139 |
+| Default query / Rails inside query | 1029 / 958 | 891 / 813 | 922 / 859 |
+| Query TTFB less Rails / response body | 67 / 1 | 65 / 1 | 60 / 1 |
+| After query to row | 78 | 82 | 77 |
+| First row min–max | 1577–1905 | 1550–1849 | 1569–3191 |
+
+Six API resources completed before the row at the median. Beta 3's slowest measured
+row included 2136 ms inside the default query and 80 ms after its response. Its first four
+measured rows were slower than the subsequent five. The controls had already served pilot
+requests. The earlier Beta 2 slowdown did not reproduce consistently. The isolated runner
+uses descending IDs and omits the default query's embedded schemas, page shell and concurrent
+requests. No evidence points to slower row painting. Shared-host scheduling, warm-up and
+transport remain confounders. No frontend assets were changed.
+
+The separate three-sample browser.cjs smoke medians were 2728 / 1745 / 1897 ms for
+activity and 1847 / 1817 / 1914 ms for work packages in stock / Beta 2 / Beta 3 order.
+The checks passed including authenticated access and restricted and anonymous denial.
+
+| Repeat after all builds served both pages (9 more samples) | Stock | Beta 2 | Beta 3 |
+| --- | ---: | ---: | ---: |
+| First row ms | 1626 | 1510 | 1580 |
+| HTML / Rails inside HTML | 456 / 358 | 446 / 363 | 439 / 342 |
+| Gap before query / configuration | 215 / 109 | 186 / 95 | 201 / 109 |
+| Default query / Rails inside query | 874 / 828 | 803 / 743 | 800 / 755 |
+| Query TTFB less Rails / response body | 53 / 0 | 53 / 0 | 62 / 1 |
+| After query to row | 79 | 75 | 77 |
+| First row min–max | 1561–1720 | 1448–1630 | 1473–1758 |
+
+Both traces passed. Beta 3 trailed Beta 2 by 70 ms on the repeat, with overlapping ranges.
+The next useful profiling target is the default query under concurrent page load.

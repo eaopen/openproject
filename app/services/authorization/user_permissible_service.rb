@@ -129,6 +129,10 @@ module Authorization
 
       permissions_filtered_for_project = permissions_by_enabled_project_modules(project, permissions)
 
+      project_grants?(project, permissions, permissions_filtered_for_project)
+    end
+
+    def project_grants?(project, permissions, permissions_filtered_for_project)
       return false if permissions_filtered_for_project.empty?
       return true if admin_and_all_granted_to_admin?(permissions)
 
@@ -155,7 +159,7 @@ module Authorization
       # The combination of this is better then doing
       # EntityClass.allowed_to(user, permission).exists?.
       # Because this way, all permissions for that context are fetched and cached.
-      allowed_in_single_project?(permissions, entity.project) ||
+      project_grants?(entity.project, permissions, permissions_filtered_for_project) ||
         cached_permissions(entity).intersect?(permissions_filtered_for_project)
     end
 
@@ -193,9 +197,9 @@ module Authorization
     end
 
     def permissions_by_enabled_project_modules(project, permissions)
-      project
-        .allowed_permissions
-        .intersection(permissions.map(&:name))
+      # Only membership matters. Iterate the usually single requested name once.
+      permissions.map(&:name)
+        .intersection(project.allowed_permissions)
         .map { |perm| perm.name.to_sym }
     end
 

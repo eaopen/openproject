@@ -19,6 +19,6 @@ measure() {
       "$image" -ec 'cat >/tmp/lists.rb; bundle exec rails runner /tmp/lists.rb' | tee "$out/$label.log"
 }
 measure stock "${BASE_IMAGE:-openproject/openproject:18.0.3-slim}"
-measure candidate "${CANDIDATE_IMAGE:-ghcr.io/eaopen/openproject:18.0.0-beta.2}"
-measure previous "${PREVIOUS_IMAGE:-ghcr.io/eaopen/openproject:18.0.0-beta.1}"
+measure candidate "${CANDIDATE_IMAGE:-ghcr.io/eaopen/openproject:18.0.0-beta.3}"
+measure previous "${PREVIOUS_IMAGE:-ghcr.io/eaopen/openproject:18.0.0-beta.2}"
 python3 script/performance/compare_lists.py "$out/stock.log" "$out/previous.log" "$out/candidate.log"
